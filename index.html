@@ -187,7 +187,13 @@ header {
     border-radius: 14px;
     font-size: 14px;
 }
+
+.leaflet-tile-pane {
+    filter: grayscale(100%) invert(100%)
+    brightness(80%) contrast(95%);
+}
 </style>
+
 </head>
 
 <body>
@@ -301,11 +307,21 @@ if (window.Telegram && Telegram.WebApp) {
 const map = L.map('map', {
     zoomControl: false,
     minZoom: 3,
-    maxZoom: 12,
+    maxZoom: 18,
     zoomSnap: 0.25
 }).setView([48.5, 31.2], 5);
 
+
+const detailLayer = L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }
+);
+
 let regions;
+
 let bounds;
 
 const names = {
@@ -391,7 +407,42 @@ fetch('./regions.geojson')
     console.error(error);
 });
 
+
+map.on('zoomend', function() {
+    if (!regions) return;
+
+    const detailed = map.getZoom() >= 9;
+
+    if (detailed) {
+        if (!map.hasLayer(detailLayer)) {
+            detailLayer.addTo(map);
+        }
+
+        regions.setStyle({
+            fillOpacity: 0.08,
+            weight: 1.5,
+            color: '#42d9ca'
+        });
+
+        toggleLabels(false);
+
+    } else {
+        if (map.hasLayer(detailLayer)) {
+            map.removeLayer(detailLayer);
+        }
+
+        regions.setStyle({
+            fillOpacity: 1,
+            weight: 1,
+            color: '#365064'
+        });
+
+        toggleLabels(true);
+    }
+});
+
 function resetMap() {
+
     if (bounds) {
         map.fitBounds(bounds, {
             padding: [10, 10]
