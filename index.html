@@ -575,6 +575,32 @@ map.on('load', () => {
         }
     });
 });
+
+map.on('load', async () => {
+    const response = await fetch('./mask.geojson');
+    if (!response.ok) return;
+
+    map.addSource('outside-ukraine', {
+        type: 'geojson',
+        data: await response.json()
+    });
+
+    map.addLayer({
+        id: 'ukraine-mask',
+        type: 'fill',
+        source: 'outside-ukraine',
+        paint: {
+            'fill-color': '#080f1c',
+            'fill-opacity': 1,
+            'fill-antialias': false
+        }
+    });
+
+    map.setMaxBounds([
+        [20, 42],
+        [42, 54]
+    ]);
+});
 </script>
 
 </body>
