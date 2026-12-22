@@ -1060,7 +1060,7 @@ window.addEventListener('resize', () => {
 map.once('idle', () => {
 
     map.setMaxBounds(null);
-    map.setMinZoom(1);
+    map.setMinZoom(0);
     map.setMaxZoom(17);
     map.resize();
 
@@ -1152,13 +1152,13 @@ map.once('idle', () => {
             [[22.0, 44.2], [40.4, 52.5]],
             {
                 padding: {
-                    top: 35,
-                    bottom: 35,
-                    left: 25,
-                    right: 25
+                    top: 100,
+                    bottom: 85,
+                    left: 30,
+                    right: 30
                 },
                 duration: 0,
-                maxZoom: 5.5
+                maxZoom: 4.5
             }
         );
     }
