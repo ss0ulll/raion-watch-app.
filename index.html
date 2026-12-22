@@ -601,6 +601,23 @@ map.on('load', async () => {
         [42, 54]
     ]);
 });
+
+map.on('idle', () => {
+    if (map.getLayer('ukraine-mask')) {
+        const layers = map.getStyle().layers;
+        const last = layers[layers.length - 1];
+
+        if (last.id !== 'ukraine-mask') {
+            map.moveLayer('ukraine-mask');
+        }
+
+        map.setPaintProperty(
+            'ukraine-mask',
+            'fill-color',
+            '#080f1c'
+        );
+    }
+});
 </script>
 
 </body>
