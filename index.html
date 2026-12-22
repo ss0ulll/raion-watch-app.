@@ -1152,5 +1152,51 @@ map.once('idle', async () => {
     setTimeout(fitUkraine, 500);
 });
 </script>
+
+<script>
+// RESTORE_LABELS
+map.once('idle', function () {
+    setTimeout(function () {
+        const layers = map.getStyle().layers;
+
+        layers.forEach(function (layer) {
+            if (layer.type !== 'symbol') return;
+            if (layer['source-layer'] !== 'place') return;
+
+            const id = layer.id;
+
+            map.setLayoutProperty(
+                id, 'visibility', 'visible'
+            );
+
+            map.setLayoutProperty(
+                id, 'text-transform', 'none'
+            );
+
+            map.setLayoutProperty(
+                id, 'text-allow-overlap', false
+            );
+
+            map.setPaintProperty(
+                id, 'text-opacity', 1
+            );
+
+            map.setPaintProperty(
+                id, 'text-color', '#e5e7eb'
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-color', '#151a20'
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-width', 1
+            );
+
+            map.moveLayer(id);
+        });
+    }, 2000);
+});
+</script>
 </body>
 </html>
