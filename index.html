@@ -320,7 +320,7 @@ const map = new maplibregl.Map({
     style: 'https://tiles.openfreemap.org/styles/dark',
     center: [31.2, 48.5],
     zoom: 5,
-    minZoom: 4,
+    minZoom: 2,
     maxZoom: 17,
     attributionControl: true
 });
@@ -608,7 +608,7 @@ map.on('idle', () => {
         const last = layers[layers.length - 1];
 
         if (last.id !== 'ukraine-mask') {
-            map.moveLayer('ukraine-mask');
+            /* mask order handled below */
         }
 
         map.setPaintProperty(
@@ -982,5 +982,78 @@ function improveMapDesign() {
 map.once('idle', improveMapDesign);
 </script>
 
+
+<script>
+function fixMapDesign() {
+    if (!map.isStyleLoaded()) return;
+
+    map.setMaxBounds(null);
+    map.setMinZoom(2);
+
+    const layers = map.getStyle().layers;
+
+    const firstLabel = layers.find(
+        l => l.type === 'symbol'
+    );
+
+    if (map.getLayer('ukraine-mask') && firstLabel) {
+        map.moveLayer('ukraine-mask', firstLabel.id);
+    }
+
+    layers.forEach(l => {
+        const id = l.id;
+        const name = id.toLowerCase();
+
+        try {
+            if (l.type === 'line') {
+                if (/road|street|highway|transport/.test(name)) {
+                    map.setPaintProperty(
+                        id, 'line-color', '#343c46'
+                    );
+                    map.setPaintProperty(
+                        id, 'line-opacity', 0.65
+                    );
+                }
+
+                if (/boundary|border|region|oblast/.test(name)) {
+                    map.setPaintProperty(
+                        id, 'line-color', '#68717e'
+                    );
+                }
+            }
+
+            if (l.type === 'symbol') {
+                map.setLayoutProperty(
+                    id, 'text-transform', 'none'
+                );
+                map.setPaintProperty(
+                    id, 'text-halo-color', '#151b23'
+                );
+                map.setPaintProperty(
+                    id, 'text-halo-width', 1
+                );
+            }
+        } catch (e) {}
+    });
+}
+
+map.once('idle', () => {
+    fixMapDesign();
+    map.resize();
+
+    map.fitBounds(
+        [[22.1, 44.2], [40.3, 52.5]],
+        {
+            padding: 25,
+            duration: 0,
+            maxZoom: 6
+        }
+    );
+});
+
+window.addEventListener('resize', () => {
+    map.resize();
+});
+</script>
 </body>
 </html>
