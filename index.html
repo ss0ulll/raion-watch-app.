@@ -618,6 +618,69 @@ map.on('idle', () => {
         );
     }
 });
+
+map.on('load', () => {
+    map.getStyle().layers.forEach(layer => {
+        if (layer.type !== 'symbol') return;
+        if (layer['source-layer'] !== 'place') return;
+
+        const id = layer.id;
+
+        try {
+            const name = [
+                'coalesce',
+                ['get', 'name:uk'],
+                ['get', 'name'],
+                ''
+            ];
+
+            map.setLayoutProperty(id, 'text-field', [
+                'case',
+                ['==', ['slice', name, -8], ' область'],
+                ['slice', name, 0, -8],
+                name
+            ]);
+
+            map.setLayoutProperty(id, 'text-size', [
+                'interpolate', ['linear'],
+                ['zoom'],
+                5, 11,
+                8, 12,
+                10, 13,
+                12, 14,
+                16, 16
+            ]);
+
+            map.setLayoutProperty(
+                id, 'text-font',
+                ['Noto Sans Bold']
+            );
+
+            map.setLayoutProperty(
+                id, 'text-letter-spacing', 0.015
+            );
+
+            map.setPaintProperty(
+                id, 'text-color', '#f1f5f9'
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-color', '#181e24'
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-width', 1.2
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-blur', 0.3
+            );
+
+        } catch (error) {
+            console.warn(id, error);
+        }
+    });
+});
 </script>
 
 </body>
