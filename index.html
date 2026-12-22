@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Район Watch</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    background: #0b1018;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+}
+header {
+    padding: 16px;
+    background: #111925;
+    border-bottom: 1px solid #263344;
+}
+h1 {
+    font-size: 21px;
+    margin: 0 0 5px;
+}
+.subtitle {
+    color: #91a3b8;
+    font-size: 12px;
+}
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+}
+.stat {
+    background: #17212e;
+    border-radius: 12px;
+    padding: 12px 4px;
+    text-align: center;
+    font-size: 12px;
+}
+.stat strong {
+    display: block;
+    font-size: 24px;
+    margin-bottom: 6px;
+}
+.red { color: #ff5252; }
+.yellow { color: #ffce54; }
+.green { color: #43d99e; }
+#map {
+    height: 60dvh;
+    width: 100%;
+    background: #101722;
+}
+.legend {
+    padding: 14px;
+    font-size: 13px;
+    line-height: 1.8;
+}
+.notice {
+    padding: 10px 14px;
+    color: #91a3b8;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>◉ РАЙОН WATCH</h1>
+    <div class="subtitle">
+        Карта повітряних тривог України
+    </div>
+</header>
+
+<div class="stats">
+    <div class="stat">
+        <strong class="red">—</strong>
+        Повітряні тривоги
+    </div>
+    <div class="stat">
+        <strong class="yellow">—</strong>
+        Попередження
+    </div>
+    <div class="stat">
+        <strong class="green">—</strong>
+        Без тривог
+    </div>
+</div>
+
+<div id="map"></div>
+
+<div class="legend">
+    🔴 Повітряна тривога<br>
+    🟡 Офіційне попередження<br>
+    🟢 Відсутність активної тривоги<br>
+    ⚪ Дані відсутні
+</div>
+
+<div class="notice">
+    Демонстраційна версія.
+    Джерело оперативних даних ще не підключено.
+</div>
+
+<script>
+if (window.Telegram && Telegram.WebApp) {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+}
+
+const map = L.map('map', {
+    zoomControl: false,
+    minZoom: 4,
+    maxZoom: 12
+}).setView([48.6, 31.2], 6);
+
+L.tileLayer(
+    'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        maxZoom: 19
+    }
+).addTo(map);
+
+L.control.zoom({
+    position: 'bottomright'
+}).addTo(map);
+
+map.fitBounds([
+    [44.3, 22.1],
+    [52.4, 40.3]
+]);
+</script>
+
+</body>
+</html>
