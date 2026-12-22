@@ -123,7 +123,7 @@ if (window.Telegram && Telegram.WebApp) {
 
 const map = L.map('map', {
     zoomControl: false,
-    minZoom: 6,
+    minZoom: 4,
     maxZoom: 15
 }).setView([48.5, 31.2], 6);
 
@@ -135,19 +135,67 @@ L.tileLayer(
     }
 ).addTo(map);
 
+
 L.control.zoom({
     position: 'bottomright'
 }).addTo(map);
 
-const ukraineBounds = L.latLngBounds(
-    [43.8, 21.5],
-    [52.8, 41.0]
-);
+fetch('./ukraine.geojson')
+.then(r => {
+    if (!r.ok) throw new Error('GeoJSON unavailable');
+    return r.json();
+})
+.then(data => {
+    const border = L.geoJSON(data, {
+        style: {
+            color: '#80a9c8',
+            weight: 2,
+            fillOpacity: 0
+        }
+    }).addTo(map);
 
-map.setMaxBounds(ukraineBounds);
-map.options.maxBoundsViscosity = 1.0;
-map.setView([48.5, 31.2], 6);
+    const geometry = data.geometry;
 
+    const polygons = geometry.type === 'MultiPolygon'
+        ? geometry.coordinates
+        : [geometry.coordinates];
+
+    const world = [
+        [-85, -180],
+        [-85, 180],
+        [85, 180],
+        [85, -180]
+    ];
+
+    const holes = polygons.map(polygon =>
+        polygon[0].map(point =>
+            [point[1], point[0]]
+        )
+    );
+
+    L.polygon([world, ...holes], {
+        stroke: false,
+        fillColor: '#080d14',
+        fillOpacity: 0.94,
+        interactive: false
+    }).addTo(map);
+
+    border.bringToFront();
+
+    const bounds = border.getBounds();
+
+    map.fitBounds(bounds, {
+        padding: [12, 12]
+    });
+
+    map.setMaxBounds(bounds.pad(0.15));
+    map.options.maxBoundsViscosity = 1;
+    map.setMinZoom(map.getZoom());
+
+}).catch(error => {
+    console.error(error);
+    map.setView([48.5, 31.2], 6);
+});
 </script>
 
 </body>
