@@ -823,6 +823,163 @@ map.on('load', () => {
         }
     });
 });
+
+// FINAL_MAP_DESIGN_V4
+
+function improveMapDesign() {
+    const layers = map.getStyle().layers;
+
+    layers.forEach(layer => {
+        const id = layer.id;
+        const src = layer['source-layer'] || '';
+
+        try {
+            if (layer.type === 'line') {
+
+                if (src === 'transportation') {
+                    map.setPaintProperty(
+                        id, 'line-color', '#414952'
+                    );
+                    map.setPaintProperty(
+                        id, 'line-opacity', 0.5
+                    );
+                }
+
+                if (src === 'boundary') {
+                    map.setPaintProperty(
+                        id, 'line-color', '#424b57'
+                    );
+                    map.setPaintProperty(
+                        id, 'line-opacity', 0.6
+                    );
+                }
+            }
+
+            if (layer.type !== 'symbol') return;
+            if (src !== 'place') return;
+
+            const name = [
+                'coalesce',
+                ['get', 'name:uk'],
+                ['get', 'name'],
+                ''
+            ];
+
+            const cleanName = [
+                'case',
+
+                ['in', ['downcase', name],
+                    ['literal', [
+                        'автономна республіка крим',
+                        'республіка крим'
+                    ]]
+                ],
+                'АР Крим',
+
+                ['==',
+                    ['downcase', ['slice', name, -8]],
+                    ' область'
+                ],
+                ['slice', name, 0, -8],
+
+                name
+            ];
+
+            const settlement = [
+                'in',
+                ['get', 'class'],
+                ['literal', [
+                    'city', 'town', 'village',
+                    'hamlet', 'suburb'
+                ]]
+            ];
+
+            map.setLayoutProperty(
+                id, 'text-transform', 'none'
+            );
+
+            map.setLayoutProperty(
+                id, 'text-field', [
+                    'case',
+                    settlement,
+                    ['concat', '• ', cleanName],
+                    cleanName
+                ]
+            );
+
+            map.setLayoutProperty(
+                id, 'text-font',
+                ['Noto Sans Bold']
+            );
+
+            map.setLayoutProperty(
+                id, 'text-letter-spacing', 0
+            );
+
+            map.setLayoutProperty(
+                id, 'text-max-width', 15
+            );
+
+            map.setLayoutProperty(
+                id, 'text-padding', 5
+            );
+
+            map.setLayoutProperty(
+                id, 'text-allow-overlap', false
+            );
+
+            map.setLayoutProperty(
+                id, 'text-size', [
+                    'interpolate', ['linear'],
+                    ['zoom'],
+                    5, 11,
+                    8, 12,
+                    10, 14,
+                    12, 15,
+                    16, 17
+                ]
+            );
+
+            map.setPaintProperty(
+                id, 'text-color', '#e9edf2'
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-color', '#181e24'
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-width', 1
+            );
+
+            map.setPaintProperty(
+                id, 'text-halo-blur', 0.2
+            );
+
+        } catch (error) {
+            console.warn(id, error);
+        }
+    });
+
+    if (map.getLayer('region-borders')) {
+        map.setPaintProperty(
+            'region-borders',
+            'line-color', '#626d7b'
+        );
+
+        map.setPaintProperty(
+            'region-borders',
+            'line-width', 0.9
+        );
+
+        map.setPaintProperty(
+            'region-borders',
+            'line-opacity', 0.7
+        );
+    }
+}
+
+map.once('idle', improveMapDesign);
 </script>
 
 </body>
