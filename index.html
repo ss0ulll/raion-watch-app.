@@ -1058,160 +1058,98 @@ window.addEventListener('resize', () => {
 
 
 
-<script id="map-clean-design">
+
+
+<script id="ukraine-only-view">
 map.once('idle', async () => {
+
+    const response = await fetch('./regions.geojson');
+    const geo = await response.json();
+
+    const base = map.getStyle().layers.map(l => ({
+        id: l.id,
+        type: l.type,
+        visibility: l.layout?.visibility || 'visible'
+    }));
 
     map.setMaxBounds(null);
     map.setMinZoom(0);
-    map.setMaxZoom(17);
 
-    const response = await fetch('./regions.geojson');
-    const ukraine = await response.json();
+    map.addSource('ua-clean', {
+        type: 'geojson',
+        data: geo
+    });
 
-    const polygons = ukraine.features.flatMap(f =>
-        f.geometry.type === 'Polygon'
-        ? [f.geometry.coordinates]
-        : f.geometry.type === 'MultiPolygon'
-        ? f.geometry.coordinates
-        : []
-    );
-
-    const territory = {
-        type: 'MultiPolygon',
-        coordinates: polygons
-    };
-
-    const layers = map.getStyle().layers;
-
-    for (const layer of layers) {
-
-        const id = layer.id;
-        const src = layer['source-layer'] || '';
-
-        try {
-
-            if (layer.type === 'background') {
-                map.setPaintProperty(
-                    id, 'background-color', '#151a20'
-                );
-            }
-
-            if (layer.type === 'line') {
-
-                const border =
-                    id === 'region-borders' ||
-                    src === 'boundary';
-
-                map.setPaintProperty(
-                    id, 'line-color',
-                    border ? '#202630' : '#424a55'
-                );
-
-                map.setPaintProperty(
-                    id, 'line-width',
-                    border ? 1 : 0.65
-                );
-
-                map.setPaintProperty(
-                    id, 'line-opacity', 0.7
-                );
-            }
-
-            if (layer.type === 'symbol') {
-
-                if (src !== 'place') {
-                    map.setLayoutProperty(
-                        id, 'visibility', 'none'
-                    );
-                    continue;
-                }
-
-                const old = map.getFilter(id);
-
-                const inside = ['within', territory];
-
-                map.setFilter(
-                    id,
-                    old ? ['all', old, inside] : inside
-                );
-
-                map.setLayoutProperty(
-                    id, 'text-transform', 'none'
-                );
-
-                map.setLayoutProperty(
-                    id, 'text-allow-overlap', false
-                );
-
-                map.setLayoutProperty(
-                    id, 'text-padding', 3
-                );
-
-                map.setPaintProperty(
-                    id, 'text-color', '#e5e7eb'
-                );
-
-                map.setPaintProperty(
-                    id, 'text-halo-color', '#151a20'
-                );
-
-                map.setPaintProperty(
-                    id, 'text-halo-width', 1
-                );
-            }
-
-        } catch (e) {
-            console.warn(id, e);
+    map.addLayer({
+        id: 'ua-clean-fill',
+        type: 'fill',
+        source: 'ua-clean',
+        paint: {
+            'fill-color': '#2a323f',
+            'fill-opacity': 1
         }
-    }
+    });
 
-    const firstLabel = map.getStyle().layers.find(
-        l => l.type === 'symbol'
-    );
+    map.addLayer({
+        id: 'ua-clean-border',
+        type: 'line',
+        source: 'ua-clean',
+        paint: {
+            'line-color': '#181e26',
+            'line-width': 1.1
+        }
+    });
 
-    if (map.getLayer('ukraine-mask')) {
+    function updateView() {
+        const overview = map.getZoom() < 7;
 
-        map.setPaintProperty(
-            'ukraine-mask',
-            'fill-color',
-            '#151a20'
-        );
+        base.forEach(l => {
+            if (!map.getLayer(l.id)) return;
 
-        map.setPaintProperty(
-            'ukraine-mask',
-            'fill-opacity',
-            1
-        );
+            if (l.type === 'background') {
+                map.setPaintProperty(
+                    l.id, 'background-color',
+                    '#151a20'
+                );
+                return;
+            }
 
-        if (firstLabel) {
-            map.moveLayer(
-                'ukraine-mask', firstLabel.id
+            map.setLayoutProperty(
+                l.id, 'visibility',
+                overview ? 'none' : l.visibility
             );
-        }
+        });
+
+        ['ua-clean-fill', 'ua-clean-border']
+        .forEach(id => {
+            map.setLayoutProperty(
+                id, 'visibility',
+                overview ? 'visible' : 'none'
+            );
+        });
     }
 
-    function fitWholeUkraine() {
-
+    function fitUkraine() {
         map.resize();
-        map.setMaxBounds(null);
-        map.setMinZoom(0);
-
         map.fitBounds(
             [[22.0, 44.2], [40.4, 52.5]],
             {
-                padding: 35,
+                padding: 25,
                 duration: 0,
                 maxZoom: 5
             }
         );
+        updateView();
     }
 
-    setTimeout(fitWholeUkraine, 1000);
+    map.on('zoomend', updateView);
 
     window.addEventListener(
         'orientationchange',
-        () => setTimeout(fitWholeUkraine, 500)
+        () => setTimeout(fitUkraine, 400)
     );
+
+    setTimeout(fitUkraine, 500);
 });
 </script>
 </body>
