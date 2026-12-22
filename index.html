@@ -54,7 +54,7 @@ h1 {
 .yellow { color: #ffce54; }
 .green { color: #43d99e; }
 #map {
-    height: 60dvh;
+    height: 75dvh;
     width: 100%;
     background: #101722;
 }
@@ -123,9 +123,9 @@ if (window.Telegram && Telegram.WebApp) {
 
 const map = L.map('map', {
     zoomControl: false,
-    minZoom: 4,
-    maxZoom: 12
-}).setView([48.6, 31.2], 6);
+    minZoom: 6,
+    maxZoom: 15
+}).setView([48.5, 31.2], 6);
 
 L.tileLayer(
     'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -139,10 +139,15 @@ L.control.zoom({
     position: 'bottomright'
 }).addTo(map);
 
-map.fitBounds([
-    [44.3, 22.1],
-    [52.4, 40.3]
-]);
+const ukraineBounds = L.latLngBounds(
+    [43.8, 21.5],
+    [52.8, 41.0]
+);
+
+map.setMaxBounds(ukraineBounds);
+map.options.maxBoundsViscosity = 1.0;
+map.setView([48.5, 31.2], 6);
+
 </script>
 
 </body>
