@@ -1055,5 +1055,121 @@ window.addEventListener('resize', () => {
     map.resize();
 });
 </script>
+
+<script id="map-visual-fix">
+map.once('idle', () => {
+
+    map.setMaxBounds(null);
+    map.setMinZoom(1);
+    map.setMaxZoom(17);
+    map.resize();
+
+    const layers = map.getStyle().layers;
+
+    layers.forEach(layer => {
+        const id = layer.id;
+        const src = layer['source-layer'] || '';
+
+        try {
+            if (layer.type === 'line') {
+                const border =
+                    id === 'region-borders' ||
+                    src === 'boundary';
+
+                map.setPaintProperty(
+                    id, 'line-color',
+                    border ? '#626d7b' : '#343c46'
+                );
+
+                map.setPaintProperty(
+                    id, 'line-opacity', 0.65
+                );
+
+                map.setPaintProperty(
+                    id, 'line-width',
+                    border ? 1 : 0.7
+                );
+            }
+
+            if (layer.type === 'symbol' &&
+                src === 'place') {
+
+                map.setLayoutProperty(
+                    id, 'text-transform', 'none'
+                );
+
+                map.setLayoutProperty(
+                    id, 'text-allow-overlap', false
+                );
+
+                map.setLayoutProperty(
+                    id, 'text-padding', 4
+                );
+
+                map.setPaintProperty(
+                    id, 'text-color', '#e9edf2'
+                );
+
+                map.setPaintProperty(
+                    id, 'text-halo-color', '#181e24'
+                );
+
+                map.setPaintProperty(
+                    id, 'text-halo-width', 1
+                );
+
+                map.setLayoutProperty(
+                    id, 'text-size', [
+                        'interpolate', ['linear'],
+                        ['zoom'],
+                        4, 10,
+                        6, 11,
+                        9, 13,
+                        12, 15,
+                        16, 17
+                    ]
+                );
+            }
+        } catch (e) {
+            console.warn(id, e);
+        }
+    });
+
+    const firstSymbol = map.getStyle().layers.find(
+        l => l.type === 'symbol'
+    );
+
+    if (map.getLayer('ukraine-mask') && firstSymbol) {
+        map.moveLayer(
+            'ukraine-mask', firstSymbol.id
+        );
+    }
+
+    function fitUkraine() {
+        map.resize();
+
+        map.fitBounds(
+            [[22.0, 44.2], [40.4, 52.5]],
+            {
+                padding: {
+                    top: 35,
+                    bottom: 35,
+                    left: 25,
+                    right: 25
+                },
+                duration: 0,
+                maxZoom: 5.5
+            }
+        );
+    }
+
+    setTimeout(fitUkraine, 800);
+
+    window.addEventListener(
+        'orientationchange',
+        () => setTimeout(fitUkraine, 400)
+    );
+});
+</script>
 </body>
 </html>
