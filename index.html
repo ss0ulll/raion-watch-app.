@@ -492,6 +492,89 @@ document.getElementById('search')
 });
 
 window.addEventListener('resize', () => map.resize());
+
+map.on('load', () => {
+    map.getStyle().layers.forEach(layer => {
+        const id = layer.id;
+        const src = layer['source-layer'] || '';
+
+        try {
+            if (layer.type === 'background') {
+                map.setPaintProperty(
+                    id, 'background-color', '#181e24'
+                );
+            }
+
+            if (['landcover', 'landuse', 'park',
+                 'poi', 'building',
+                 'transportation_name'].includes(src)) {
+                map.setLayoutProperty(
+                    id, 'visibility', 'none'
+                );
+            }
+
+            if (src === 'water' &&
+                layer.type === 'fill') {
+                map.setPaintProperty(
+                    id, 'fill-color', '#0d1218'
+                );
+            }
+
+            if (src === 'waterway' &&
+                layer.type === 'line') {
+                map.setPaintProperty(
+                    id, 'line-color', '#0d1218'
+                );
+            }
+
+            if (src === 'boundary' &&
+                layer.type === 'line') {
+                map.setPaintProperty(
+                    id, 'line-color', '#465263'
+                );
+                map.setPaintProperty(
+                    id, 'line-opacity', 0.65
+                );
+            }
+
+            if (src === 'transportation' &&
+                layer.type === 'line') {
+                map.setPaintProperty(
+                    id, 'line-color', '#697078'
+                );
+                map.setPaintProperty(
+                    id, 'line-opacity', 0.55
+                );
+            }
+
+            if (src === 'place' &&
+                layer.type === 'symbol') {
+                map.setPaintProperty(
+                    id, 'text-color', '#f1f3f5'
+                );
+                map.setPaintProperty(
+                    id, 'text-halo-color', '#181e24'
+                );
+                map.setPaintProperty(
+                    id, 'text-halo-width', 1.5
+                );
+                map.setLayoutProperty(
+                    id, 'text-size', [
+                        'interpolate', ['linear'],
+                        ['zoom'],
+                        5, 10,
+                        9, 13,
+                        12, 16,
+                        16, 18
+                    ]
+                );
+            }
+
+        } catch (error) {
+            console.warn(id, error);
+        }
+    });
+});
 </script>
 
 </body>
