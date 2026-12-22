@@ -405,9 +405,9 @@ map.on('load', async () => {
             type: 'line',
             source: 'ukraine-regions',
             paint: {
-                'line-color': '#42a99f',
-                'line-width': 1.2,
-                'line-opacity': 0.75
+                'line-color': '#929ba5',
+                'line-width': 0.8,
+                'line-opacity': 0.65
             }
         });
 
@@ -679,6 +679,51 @@ map.on('load', () => {
         } catch (error) {
             console.warn(id, error);
         }
+    });
+});
+// SOFT_REGION_BORDERS\n
+map.on('load', () => {
+
+    if (map.getLayer('region-borders')) {
+        map.setPaintProperty(
+            'region-borders',
+            'line-color', '#929ba5'
+        );
+
+        map.setPaintProperty(
+            'region-borders',
+            'line-width', 0.8
+        );
+
+        map.setPaintProperty(
+            'region-borders',
+            'line-opacity', 0.65
+        );
+    }
+
+    map.getStyle().layers.forEach(layer => {
+        if (layer.type !== 'symbol') return;
+        if (layer['source-layer'] !== 'place') return;
+
+        const name = [
+            'coalesce',
+            ['get', 'name:uk'],
+            ['get', 'name'],
+            ''
+        ];
+
+        map.setLayoutProperty(
+            layer.id, 'text-field', [
+                'case',
+                [
+                    '==',
+                    ['downcase', ['slice', name, -8]],
+                    ' область'
+                ],
+                ['slice', name, 0, -8],
+                name
+            ]
+        );
     });
 });
 </script>
