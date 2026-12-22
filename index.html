@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Район Watch</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -192,7 +192,17 @@ header {
     filter: grayscale(100%) invert(100%)
     brightness(80%) contrast(95%);
 }
+
+.maplibregl-ctrl-attrib {
+    background: #080f1c !important;
+    color: #8297ae !important;
+    font-size: 10px;
+}
+.maplibregl-ctrl-attrib a {
+    color: #42d9ca !important;
+}
 </style>
+
 
 </head>
 
@@ -304,150 +314,122 @@ if (window.Telegram && Telegram.WebApp) {
     Telegram.WebApp.expand();
 }
 
-const map = L.map('map', {
-    zoomControl: false,
-    minZoom: 3,
-    maxZoom: 18,
-    zoomSnap: 0.25
-}).setView([48.5, 31.2], 5);
 
-
-const detailLayer = L.tileLayer(
-    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }
-);
-
-let regions;
-
-let bounds;
-
-const names = {
-    "Vinnytsia": "Вінницька",
-    "Volyn": "Волинська",
-    "Dnipropetrovsk": "Дніпропетровська",
-    "Donetsk": "Донецька",
-    "Zhytomyr": "Житомирська",
-    "Zakarpattia": "Закарпатська",
-    "Zaporizhzhia": "Запорізька",
-    "Ivano-Frankivsk": "Івано-Франківська",
-    "Kyiv": "Київська",
-    "Kirovohrad": "Кіровоградська",
-    "Luhansk": "Луганська",
-    "Lviv": "Львівська",
-    "Mykolaiv": "Миколаївська",
-    "Odesa": "Одеська",
-    "Poltava": "Полтавська",
-    "Rivne": "Рівненська",
-    "Sumy": "Сумська",
-    "Ternopil": "Тернопільська",
-    "Kharkiv": "Харківська",
-    "Kherson": "Херсонська",
-    "Khmelnytskyi": "Хмельницька",
-    "Cherkasy": "Черкаська",
-    "Chernivtsi": "Чернівецька",
-    "Chernihiv": "Чернігівська",
-    "Crimea": "АР Крим",
-    "Sevastopol": "Севастополь",
-    "Kyiv City": "Київ"
-};
-
-function regionName(feature) {
-    const raw = feature.properties.shapeName || '';
-    const clean = raw.replace(/\s+Oblast$/i, '').trim();
-    return names[raw] || names[clean] || raw;
-}
-
-fetch('./regions.geojson')
-.then(r => {
-    if (!r.ok) throw new Error('Map unavailable');
-    return r.json();
-})
-.then(data => {
-    regions = L.geoJSON(data, {
-        style: {
-            color: '#365064',
-            weight: 1,
-            fillColor: '#293544',
-            fillOpacity: 1
-        },
-        onEachFeature: function(feature, layer) {
-            const name = regionName(feature);
-
-            const label = document.createElement('span');
-            label.textContent = name;
-
-            layer.bindTooltip(label, {
-                permanent: true,
-                direction: 'center',
-                className: 'region-label'
-            });
-
-            const popup = document.createElement('div');
-            popup.textContent = name + ': дані не підключено';
-            layer.bindPopup(popup);
-        }
-    }).addTo(map);
-
-    bounds = regions.getBounds();
-    resetMap();
-
-    map.setMaxBounds(bounds.pad(0.5));
-    map.options.maxBoundsViscosity = 1;
-    map.attributionControl.addAttribution('geoBoundaries');
-
-    document.getElementById('status').textContent =
-        'Демонстраційна версія · Оперативні дані не підключено';
-})
-.catch(error => {
-    document.getElementById('status').textContent =
-        'Не вдалося завантажити карту';
-    console.error(error);
+const map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/dark',
+    center: [31.2, 48.5],
+    zoom: 5,
+    minZoom: 4,
+    maxZoom: 17,
+    attributionControl: true
 });
 
+let regionsData = null;
+let showLabels = true;
 
-map.on('zoomend', function() {
-    if (!regions) return;
+map.on('load', async () => {
+    const layers = map.getStyle().layers;
 
-    const detailed = map.getZoom() >= 9;
+    layers.forEach(layer => {
+        const id = layer.id;
+        const source = layer['source-layer'] || '';
 
-    if (detailed) {
-        if (!map.hasLayer(detailLayer)) {
-            detailLayer.addTo(map);
+        try {
+            if (layer.type === 'background') {
+                map.setPaintProperty(
+                    id, 'background-color', '#080f1c'
+                );
+            }
+
+            if (source === 'landcover' ||
+                source === 'landuse' ||
+                source === 'park' ||
+                source === 'poi' ||
+                source === 'building') {
+                map.setLayoutProperty(
+                    id, 'visibility', 'none'
+                );
+            }
+
+            if (source === 'water' &&
+                layer.type === 'fill') {
+                map.setPaintProperty(
+                    id, 'fill-color', '#050b14'
+                );
+            }
+
+            if (source === 'transportation' &&
+                layer.type === 'line') {
+                map.setPaintProperty(
+                    id, 'line-color', '#435064'
+                );
+            }
+
+            if (source === 'place' &&
+                layer.type === 'symbol') {
+                map.setPaintProperty(
+                    id, 'text-color', '#edf4ff'
+                );
+                map.setPaintProperty(
+                    id, 'text-halo-color', '#080f1c'
+                );
+                map.setPaintProperty(
+                    id, 'text-halo-width', 1.5
+                );
+
+                map.setLayoutProperty(id, 'text-field', [
+                    'coalesce',
+                    ['get', 'name:uk'],
+                    ['get', 'name']
+                ]);
+            }
+        } catch (error) {
+            console.warn(id, error);
         }
+    });
 
-        regions.setStyle({
-            fillOpacity: 0.08,
-            weight: 1.5,
-            color: '#42d9ca'
+    try {
+        const response = await fetch('./regions.geojson');
+        if (!response.ok) throw new Error('Map data');
+
+        regionsData = await response.json();
+
+        map.addSource('ukraine-regions', {
+            type: 'geojson',
+            data: regionsData
         });
 
-        toggleLabels(false);
-
-    } else {
-        if (map.hasLayer(detailLayer)) {
-            map.removeLayer(detailLayer);
-        }
-
-        regions.setStyle({
-            fillOpacity: 1,
-            weight: 1,
-            color: '#365064'
+        map.addLayer({
+            id: 'region-borders',
+            type: 'line',
+            source: 'ukraine-regions',
+            paint: {
+                'line-color': '#42a99f',
+                'line-width': 1.2,
+                'line-opacity': 0.75
+            }
         });
 
-        toggleLabels(true);
+        document.getElementById('status').textContent =
+            'Демонстраційна карта · Дані тривог не підключено';
+
+    } catch (error) {
+        document.getElementById('status').textContent =
+            'Не вдалося завантажити межі областей';
     }
+
+    resetMap();
 });
 
 function resetMap() {
-
-    if (bounds) {
-        map.fitBounds(bounds, {
-            padding: [10, 10]
-        });
-    }
+    map.fitBounds(
+        [[22.1, 44.2], [40.3, 52.4]],
+        {
+            padding: 15,
+            duration: 600
+        }
+    );
 }
 
 function toggleSettings() {
@@ -456,37 +438,60 @@ function toggleSettings() {
 }
 
 function toggleLabels(show) {
-    if (!regions) return;
-    regions.eachLayer(layer => {
-        if (show) layer.openTooltip();
-        else layer.closeTooltip();
+    showLabels = show;
+
+    if (!map.isStyleLoaded()) return;
+
+    map.getStyle().layers.forEach(layer => {
+        if (layer.type === 'symbol' &&
+            layer['source-layer'] === 'place') {
+            map.setLayoutProperty(
+                layer.id,
+                'visibility',
+                show ? 'visible' : 'none'
+            );
+        }
     });
 }
 
 document.getElementById('search')
-.addEventListener('input', function() {
-    if (!regions) return;
+.addEventListener('keydown', function(event) {
+    if (event.key !== 'Enter') return;
+    if (!regionsData) return;
 
-    const query = this.value.toLowerCase().trim();
-    if (query.length < 3) return;
+    const query = this.value.trim().toLowerCase();
+    if (!query) return;
 
-    const found = regions.getLayers().find(layer =>
-        regionName(layer.feature)
+    const feature = regionsData.features.find(f =>
+        (f.properties.shapeName || '')
         .toLowerCase().includes(query)
     );
 
-    if (found) {
-        map.fitBounds(found.getBounds(), {
-            padding: [30, 30],
-            maxZoom: 8
-        });
+    if (!feature) {
+        document.getElementById('status').textContent =
+            'Область не знайдено';
+        return;
     }
+
+    const bounds = new maplibregl.LngLatBounds();
+
+    function extend(coords) {
+        if (typeof coords[0] === 'number') {
+            bounds.extend(coords);
+        } else {
+            coords.forEach(extend);
+        }
+    }
+
+    extend(feature.geometry.coordinates);
+
+    map.fitBounds(bounds, {
+        padding: 35,
+        maxZoom: 8
+    });
 });
 
-window.addEventListener('resize', () => {
-    map.invalidateSize();
-    resetMap();
-});
+window.addEventListener('resize', () => map.resize());
 </script>
 
 </body>
